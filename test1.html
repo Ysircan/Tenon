@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neo System Ticker Demo</title>
+  <style>
+    :root {
+      --bg: #0d0f12;
+      --panel: #14171c;
+      --panel-2: #1a1e24;
+      --text: #f3efe6;
+      --muted: #b8b2a8;
+      --strip: #e9e2d8;
+      --strip-text: #17181b;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #8fd3ff;
+      --accent-2: #d4ff7f;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --nav-h: 72px;
+      --ticker-h: 48px;
+      --max: 1180px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background:
+        radial-gradient(circle at top center, rgba(143, 211, 255, 0.08), transparent 38%),
+        linear-gradient(180deg, #0b0d10 0%, #0d0f12 48%, #0a0c0f 100%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      letter-spacing: -0.02em;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input, textarea { font: inherit; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: var(--nav-h);
+      border-bottom: 1px solid var(--line);
+      background: rgba(11, 13, 16, 0.8);
+      backdrop-filter: blur(14px);
+    }
+
+    .topbar-inner {
+      max-width: var(--max);
+      margin: 0 auto;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 140px;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 0 6px rgba(143, 211, 255, 0.08);
+    }
+
+    .brand-name {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.05em;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: center;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .nav a {
+      padding: 10px 16px;
+      border-radius: 999px;
+      color: var(--muted);
+      border: 1px solid transparent;
+      transition: 180ms ease;
+      white-space: nowrap;
+    }
+
+    .nav a:hover {
+      color: var(--text);
+      border-color: var(--line);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .nav a.active {
+      color: var(--text);
+      border-color: rgba(143, 211, 255, 0.35);
+      background: rgba(143, 211, 255, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(143, 211, 255, 0.12);
+    }
+
+    .nav-tools {
+      min-width: 140px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .tool-btn {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      cursor: pointer;
+      transition: 180ms ease;
+    }
+
+    .tool-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(143, 211, 255, 0.3);
+      background: rgba(143, 211, 255, 0.08);
+    }
+
+    .ticker-shell {
+      position: relative;
+      height: var(--ticker-h);
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      background: linear-gradient(180deg, #f3ede5 0%, var(--strip) 100%);
+      color: var(--strip-text);
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    .ticker-shell::before,
+    .ticker-shell::after {
+      right: 0;
+      background: linear-gradient(270deg, #ece5db 0%, rgba(236, 229, 219, 0) 100%);
+    }
+
+    .ticker-shell::before {
+      left: 0;
+      background: linear-gradient(90deg, #f1ebe2 0%, rgba(241, 235, 226, 0) 100%);
+    }
+
+    .ticker-shell::after {
+      right: 0;
+      background: linear-gradient(270deg, #a85d2c 0%, rgba(168, 93, 44, 0) 100%);
+    }
+
+    .ticker-label {
+      display: none;
+    }
+
+    .ticker-mask {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: tickerMove 28s linear infinite;
+      padding-left: 0;
+    }
+
+    .ticker-group {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 0 18px;
+      white-space: nowrap;
+      font-size: 0.96rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .ticker-sep {
+      color: rgba(23, 24, 27, 0.28);
+      font-weight: 700;
+    }
+
+    .ticker-chip {
+      display: none;
+    }
+
+    @keyframes tickerMove {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    .hero {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 68px 24px 88px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .eyebrow .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent-2);
+      box-shadow: 0 0 0 6px rgba(212, 255, 127, 0.12);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: end;
+      margin-top: 24px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(4rem, 12vw, 8.8rem);
+      line-height: 0.9;
+      letter-spacing: -0.08em;
+      font-weight: 700;
+    }
+
+    .hero-sub {
+      margin: 24px 0 0;
+      max-width: 860px;
+      font-size: clamp(1.35rem, 3.6vw, 3rem);
+      line-height: 1.02;
+      color: #ebe5da;
+      letter-spacing: -0.05em;
+    }
+
+    .hero-copy {
+      margin-top: 20px;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 1.08rem;
+      line-height: 1.7;
+    }
+
+    .hero-aside {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .aside-kicker {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      margin-bottom: 12px;
+    }
+
+    .metric {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .metric-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .metric-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.05em;
+    }
+
+    .metric-label {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .prompt-shell {
+      margin-top: 42px;
+      max-width: 900px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      border-radius: 30px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .prompt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mono-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 6px rgba(143, 211, 255, 0.1);
+    }
+
+    .prompt-body {
+      padding: 20px;
+    }
+
+    .prompt-box {
+      width: 100%;
+      min-height: 180px;
+      resize: vertical;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      border-radius: 22px;
+      padding: 22px 22px 70px;
+      line-height: 1.65;
+      outline: none;
+      transition: 180ms ease;
+    }
+
+    .prompt-box:focus {
+      border-color: rgba(143, 211, 255, 0.35);
+      box-shadow: 0 0 0 5px rgba(143, 211, 255, 0.08);
+    }
+
+    .prompt-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+    }
+
+    .cta {
+      height: 48px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #bfdcff 65%, var(--accent-2));
+      color: #0d1116;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      cursor: pointer;
+      transition: 180ms ease;
+    }
+
+    .cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 32px rgba(143, 211, 255, 0.2);
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      color: rgba(243, 239, 230, 0.55);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 980px) {
+      .nav {
+        display: none;
+      }
+
+      .nav-tools {
+        min-width: auto;
+      }
+
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ticker-label {
+        display: none;
+      }
+
+      .ticker-track {
+        padding-left: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      :root {
+        --nav-h: 64px;
+        --ticker-h: 44px;
+      }
+
+      .topbar-inner,
+      .hero {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .brand-name {
+        font-size: 1.1rem;
+      }
+
+      .hero {
+        padding-top: 42px;
+      }
+
+      .hero-title {
+        font-size: clamp(3.2rem, 20vw, 5rem);
+      }
+
+      .hero-sub {
+        font-size: clamp(1.55rem, 8vw, 2.3rem);
+      }
+
+      .metric {
+        grid-template-columns: 1fr;
+      }
+
+      .prompt-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .action-row {
+        width: 100%;
+      }
+
+      .pill, .cta {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">northstack</span>
+      </div>
+
+      <nav class="nav">
+        <a href="#">product</a>
+        <a href="#">systems</a>
+        <a href="#" class="active">internals</a>
+        <a href="#">library</a>
+        <a href="#">pricing</a>
+        <a href="#">support</a>
+      </nav>
+
+      <div class="nav-tools">
+        <button class="tool-btn">sign in</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="ticker-shell" aria-label="Live system ticker">
+    <div class="ticker-mask">
+      <div class="ticker-track">
+        <div class="ticker-group">
+          <span class="ticker-item"><span>build workflows</span></span>
+          <span class="ticker-sep">•</span>
+          <span class="ticker-item"><span>automate ops</span></span>
+          <span class="ticker-sep">•</span>
+          <span class="ticker-item"><span>run client delivery</span></span>
+          <span class="ticker-sep">•</span>
+          <span class="ticker-item"><span>sync tasks</span></span>
+          <span class="ticker-sep">•</span>
+          <span class="ticker-item"><span>generate reports</span></span>
+          <span class="ticker-sep">•</span>
+          <span class="ticker-item"><span>reduce manual work</span></span>
+          <span class="ticker-sep">•</span>
+        </div>
+
+        <div class="ticker-group" aria-hidden="true">
+          <span class="ticker-item"><span>build workflows</span></span>
+          <span class="ticker-sep">•</span>
+          <span class="ticker-item"><span>automate ops</span></span>
+          <span class="ticker-sep">•</span>
+          <span class="ticker-item"><span>run client delivery</span></span>
+          <span class="ticker-sep">•</span>
+          <span class="ticker-item"><span>sync tasks</span></span>
+          <span class="ticker-sep">•</span>
+          <span class="ticker-item"><span>generate reports</span></span>
+          <span class="ticker-sep">•</span>
+          <span class="ticker-item"><span>reduce manual work</span></span>
+          <span class="ticker-sep">•</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="hero">
+    <div class="eyebrow">
+      <span class="live-dot"></span>
+      <span>designed as a moving system layer, not a promo banner</span>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <h1 class="hero-title">internals</h1>
+        <p class="hero-sub">A front page that feels like a machine already running.</p>
+        <p class="hero-copy">
+          This version keeps the moving strip you liked, but shifts the language away from ecommerce-style promotion.
+          The ticker behaves like a live operational layer: steady, useful, and slightly cinematic. The rest of the page stays calm so the strip has room to breathe.
+        </p>
+      </div>
+
+      <aside class="hero-aside">
+        <div class="aside-kicker">why this feels better</div>
+        <div>It reads like a system status band instead of an ad. That gives you motion without losing credibility.</div>
+        <div class="metric">
+          <div class="metric-card">
+            <div class="metric-value">24s</div>
+            <div class="metric-label">ticker loop</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">48px</div>
+            <div class="metric-label">strip height</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">2x</div>
+            <div class="metric-label">duplicated track</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="prompt-shell">
+      <div class="prompt-head">
+        <div class="head-left">
+          <span class="mono-dot"></span>
+          <span>workflow composer</span>
+        </div>
+        <span>demo layout</span>
+      </div>
+
+      <div class="prompt-body">
+        <textarea class="prompt-box">Build a clean landing page for an AI workflow company. Keep the top navigation sharp and minimal. Add a moving strip directly under the topbar, but make it feel like a live system layer instead of a sale banner. Use a dark interface, warm off-white surfaces, and one cool accent color. The hero should feel editorial and product-driven at the same time.</textarea>
+
+        <div class="prompt-actions">
+          <div class="action-row">
+            <button class="pill">dark shell</button>
+            <button class="pill">live ticker</button>
+            <button class="pill">hero layout</button>
+          </div>
+          <button class="cta">launch concept ↗</button>
+        </div>
+
+        <div class="footer-note">You can replace the ticker text, the accent color, or the panel style and the whole identity shifts fast.</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
